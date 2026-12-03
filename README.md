@@ -70,7 +70,7 @@ AGENT_PRIVATE_KEY=0x... VAULT=0x... BOOK=0x... node agent.mjs <invoiceId> --comp
 
 # 5. Demo UI (read-only proof viewer + pre-flight checker)
 docker build -t payeeguard . && docker run -p 8080:8080 payeeguard
-# or: cd web && python3 -m http.server 8080
+# or: cd docs cd web && python3cd web && python3 python3 -m http.server 8080
 ```
 
 Chain quirks handled: Shanghai EVM (`evm_version = "shanghai"`), legacy (type-0) transactions, HTTPS polling (no WebSocket RPC), 1,000-block `eth_getLogs` chunking in the demo's receipt reader.
