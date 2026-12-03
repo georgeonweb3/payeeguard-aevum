@@ -12,7 +12,7 @@ Lagos Print Co finishes a print job and issues invoice #1001 for **1.5 tUSD8**. 
 
 - **Adversary eval:** 8 attack classes, **8/8 blocked, attacker take 0 tUSD8**; unguarded baseline loses 500/500. Reproduce: `forge test --match-contract AdversaryEval -vv`.
 - **Test suite:** 24/24 green (`forge test`) — happy path, caps, daily reset, revocation, replay, expiry, CoP, lookalike names, receipt-chain recomputation.
-- **On-chain:** contracts deployed on Aevum Testnet; live payment + live attack reverts with explorer links (evidence table below).
+- **On-chain:** deployment + live payment/attack evidence land via `script/deploy-live.sh` (see evidence table below; filled at deploy time).
 
 ## How it works
 
@@ -70,7 +70,7 @@ AGENT_PRIVATE_KEY=0x... VAULT=0x... BOOK=0x... node agent.mjs <invoiceId> --comp
 
 # 5. Demo UI (read-only proof viewer + pre-flight checker)
 docker build -t payeeguard . && docker run -p 8080:8080 payeeguard
-# or: cd docs cd web && python3cd web && python3 python3 -m http.server 8080
+# or: cd docs && python3 -m http.server 8080
 ```
 
 Chain quirks handled: Shanghai EVM (`evm_version = "shanghai"`), legacy (type-0) transactions, HTTPS polling (no WebSocket RPC), 1,000-block `eth_getLogs` chunking in the demo's receipt reader.
@@ -79,7 +79,7 @@ Chain quirks handled: Shanghai EVM (`evm_version = "shanghai"`), legacy (type-0)
 
 | Layer | Real? | Notes |
 |---|---|---|
-| Chain | Real Aevum Testnet (44005) | All contracts, payments, and attack reverts are on-chain; tx hashes above |
+| Chain | Real Aevum Testnet (44005) | Contracts, payments, and attack reverts go on-chain via the deploy runbook; tx hashes in the evidence table |
 | Money | Test tokens only | tUSD8 from the official faucet (5 tUSD8); live demo amounts are small (1–2 tUSD8) because the faucet grants 5 |
 | Payee identity | Self-registered names | A payee claims a name by registering it (or by signature). Names can be squatted before the real merchant registers — see weakness below |
 | Agent | Scripted runner | `agent/agent.mjs` is a deterministic runner with a `--compromised` mode; no LLM is in the loop on testnet. The contract does not care: it refuses out-of-mandate proposals from any caller |
