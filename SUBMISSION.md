@@ -14,7 +14,7 @@ An AI agent with a compromised key tried eight ways to steal from this vault and
 
 Worked example: Lagos Print Co issues invoice #1001 for 1.5 tUSD8. The payer's agent, capped at 2 tUSD8 per payment and 3 per day, pays it in one transaction and the receipt extends a hash chain anyone can recompute. Then the attacks: an invoice dressed in the merchant's name but pointing at the attacker's address reverts with PayeeMismatch; a 5 tUSD8 invoice reverts with OverPerTxCap; after the owner revokes the session, the next attempt reverts with SessionRevoked. Every step is a real Aevum transaction (links below).
 
-Proof: adversary eval 8/8 attack classes blocked, attacker take 0 (reproduce: `forge test --match-contract AdversaryEval -vv`); 23/23 tests green; contracts live on Aevum (44005) with live payment and live attack-revert transactions on the explorer.
+Proof: adversary eval 8/8 attack classes blocked, attacker take 0 (reproduce: `forge test --match-contract AdversaryEval -vv`); 24/24 tests green; contracts live on Aevum (44005) with live payment and live attack-revert transactions on the explorer.
 
 ## Tracks
 Confirmation of Payee · Native AI Assistants · Invoice Payments

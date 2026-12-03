@@ -11,7 +11,7 @@ Lagos Print Co finishes a print job and issues invoice #1001 for **1.5 tUSD8**. 
 ## Quantified proof
 
 - **Adversary eval:** 8 attack classes, **8/8 blocked, attacker take 0 tUSD8**; unguarded baseline loses 500/500. Reproduce: `forge test --match-contract AdversaryEval -vv`.
-- **Test suite:** 23/23 green (`forge test`) — happy path, caps, daily reset, revocation, replay, expiry, CoP, lookalike names, receipt-chain recomputation.
+- **Test suite:** 24/24 green (`forge test`) — happy path, caps, daily reset, revocation, replay, expiry, CoP, lookalike names, receipt-chain recomputation.
 - **On-chain:** contracts deployed on Aevum Testnet; live payment + live attack reverts with explorer links (evidence table below).
 
 ## How it works
