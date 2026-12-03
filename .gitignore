@@ -1,0 +1,7 @@
+out/
+cache/
+lib/forge-std/
+agent/node_modules/
+.env
+*.env
+broadcast/

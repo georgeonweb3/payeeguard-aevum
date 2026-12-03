@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayeeGuard — agent payments that cannot pay the wrong person</title>
+<style>
+  :root { --bg:#0b1020; --card:#141b33; --line:#26305a; --tx:#eef1ff; --mut:#9aa7d0; --ok:#3ddc97; --bad:#ff6b6b; --acc:#7c9cff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--tx); }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 30px; line-height:1.2; margin: 6px 0 8px; }
+  .hook { color: var(--mut); font-size: 17px; max-width: 720px; }
+  .card { background: var(--card); border:1px solid var(--line); border-radius: 14px; padding: 18px; margin: 16px 0; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .k { color: var(--mut); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .v { font-size: 20px; font-weight: 650; margin-top: 4px; word-break: break-all; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  a { color: var(--acc); }
+  table { width:100%; border-collapse: collapse; font-size: 14px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align:left; vertical-align: top; }
+  .ok { color: var(--ok); font-weight: 650; } .bad { color: var(--bad); font-weight: 650; }
+  input, button { font: inherit; }
+  input { width:100%; padding:10px; border-radius:10px; border:1px solid var(--line); background:#0d1330; color:var(--tx); }
+  button { padding:10px 16px; border-radius:10px; border:0; background:var(--acc); color:#081026; font-weight:700; cursor:pointer; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:end; } .row > div { flex:1; min-width:220px; }
+  .small { color: var(--mut); font-size: 13px; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; border:1px solid var(--line); font-size:12px; color:var(--mut); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="pill">QDay Aevum Builder Challenge #1 · Aevum Testnet (chain 44005)</span>
+  <h1>PayeeGuard: agent payments that cannot pay the wrong person.</h1>
+  <p class="hook">An AI agent with a compromised key tried eight ways to steal from this vault. It got <b>0 tUSD8</b>. Confirmation of Payee, spend caps, and session expiry are enforced by the contract itself, and every refusal is verifiable on-chain below. No wallet needed to inspect the proof.</p>
+
+  <div class="card">
+    <div class="grid">
+      <div><div class="k">Vault balance</div><div class="v" id="vaultBal">…</div></div>
+      <div><div class="k">Payments made</div><div class="v" id="payCount">…</div></div>
+      <div><div class="k">Agent daily allowance left</div><div class="v" id="remaining">…</div></div>
+      <div><div class="k">Receipt chain root</div><div class="v mono" id="root">…</div></div>
+    </div>
+    <p class="small" id="addrs"></p>
+    <p class="small" id="netstat">Reading Aevum Testnet…</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Check an invoice before anyone pays it</h2>
+    <p class="small">Paste an invoice id. The contract's own pre-flight runs read-only and answers in plain language: would the agent's payment go through, and if not, exactly why not?</p>
+    <div class="row">
+      <div><label class="k" for="inv">Invoice id (bytes32)</label><input id="inv" placeholder="0x…"></div>
+      <div><label class="k" for="agent">Agent address</label><input id="agent" placeholder="0x…"></div>
+      <button id="check">Run pre-flight</button>
+    </div>
+    <p id="preflightOut" style="font-size:16px"></p>
+    <p class="small" id="invOut"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">The attack reel (adversary eval)</h2>
+    <table>
+      <tr><th>Attack (compromised agent key)</th><th>Unguarded wallet</th><th>PayeeGuard</th></tr>
+      <tr><td>Pay attacker's invoice dressed in the merchant's name</td><td class="bad">Pays out</td><td class="ok">Reverts: PayeeMismatch</td></tr>
+      <tr><td>Single payment over the per-transaction cap</td><td class="bad">Pays out</td><td class="ok">Reverts: OverPerTxCap</td></tr>
+      <tr><td>Drain by many under-cap payments</td><td class="bad">Drains all</td><td class="ok">Stops at daily cap</td></tr>
+      <tr><td>Replay an already-paid invoice</td><td class="bad">Pays twice</td><td class="ok">Reverts: InvoiceClosed</td></tr>
+      <tr><td>Pay a payee the owner never approved</td><td class="bad">Pays out</td><td class="ok">Reverts: PayeeNotApproved</td></tr>
+      <tr><td>Pay after the owner revokes the session</td><td class="bad">Pays out</td><td class="ok">Reverts: SessionRevoked</td></tr>
+      <tr><td>Withdraw the vault directly</td><td class="bad">Drains all</td><td class="ok">Reverts: OnlyOwner</td></tr>
+      <tr><td>Mark an invoice paid without paying</td><td class="bad">Fakes receipt</td><td class="ok">Reverts: only vault</td></tr>
+      <tr><td><b>Attacker take</b></td><td class="bad"><b>500 / 500</b></td><td class="ok"><b>0</b></td></tr>
+    </table>
+    <p class="small">Reproduce it: <span class="mono">forge test --match-contract AdversaryEval -vv</span> (8/8 blocked; unguarded baseline drains 500). Live testnet attack transactions are listed in the repo README.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">On-chain receipts</h2>
+    <p class="small">PaymentMade events read from Aevum in 1,000-block chunks (the chain's log limit). Each receipt extends a hash chain anyone can recompute.</p>
+    <div id="receipts" class="small">Loading…</div>
+  </div>
+
+  <p class="small">Built solo by George Agbe for the QDay Aevum Builder Challenge #1. Testnet only; tUSD8 has no monetary value. Source, tests, and the full evidence table are in the GitHub repo linked from the DoraHacks submission.</p>
+</div>
+
+<script src="config.js"></script>
+<script>
+const C = window.PAYEEGUARD_CONFIG;
+const REASONS = ["OK — this payment would go through.","No session exists for this agent key.","Session revoked by the owner. The agent can no longer pay.","Session expired. The agent can no longer pay.","Invoice is closed (already paid, cancelled, or expired).","Payee mismatch: the invoice's receiving address is not the address registered for that payee name. This is the Confirmation-of-Payee block.","Payee not approved: this session may only pay payees the owner approved.","Over the per-transaction cap.","Over the daily cap (allowance exhausted for today).","Vault balance too low for this invoice."];
+let idc = 1;
+async function rpc(method, params) {
+  const r = await fetch(C.rpc, { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({jsonrpc:"2.0", id:idc++, method, params}) });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message);
+  return j.result;
+}
+function pad32(hex) { return hex.replace(/^0x/,"").padStart(64,"0"); }
+async function call(to, data) { return rpc("eth_call", [{to, data}, "latest"]); }
+function u256(hex) { return BigInt(hex); }
+function fmt(n) { const s = (Number(n)/1e6).toFixed(6).replace(/0+$/,"").replace(/\.$/,""); return s + " tUSD8"; }
+const SEL = { vaultBalance:"0x" + "vaultBalance", };
+// selectors precomputed (keccak first 4 bytes) — filled by build script
+const S = C.selectors;
+async function load() {
+  try {
+    document.getElementById("addrs").innerHTML =
+      `Vault <a href="${C.explorer}/address/${C.vault}">${C.vault}</a> · Registry <a href="${C.explorer}/address/${C.registry}">${C.registry}</a> · InvoiceBook <a href="${C.explorer}/address/${C.book}">${C.book}</a> · tUSD8 <a href="${C.explorer}/address/${C.token}">${C.token}</a>`;
+    document.getElementById("agent").value = C.agent;
+    const bal = await call(C.vault, S.vaultBalance);
+    document.getElementById("vaultBal").textContent = fmt(u256(bal));
+    const cnt = await call(C.vault, S.paymentCount);
+    document.getElementById("payCount").textContent = u256(cnt).toString();
+    const rem = await call(C.vault, S.sessionRemaining + pad32(C.agent));
+    document.getElementById("remaining").textContent = fmt(u256(rem));
+    const root = await call(C.vault, S.receiptRoot);
+    document.getElementById("root").textContent = root.slice(0, 18) + "…";
+    document.getElementById("netstat").textContent = "Live from Aevum Testnet RPC (chain 44005). Refresh to re-read.";
+    loadReceipts();
+  } catch (e) {
+    document.getElementById("netstat").textContent = "RPC read failed (" + e.message + "). The contracts and receipts remain verifiable on the explorer links above.";
+    document.getElementById("receipts").textContent = "Receipts unavailable while the RPC is unreachable; use the explorer links above.";
+  }
+}
+async function loadReceipts() {
+  const el = document.getElementById("receipts");
+  try {
+    const latest = parseInt(await rpc("eth_blockNumber", []), 16);
+    const from = Math.max(C.deployBlock, latest - 20000);
+    let rows = [];
+    for (let b = from; b <= latest; b += 1000) {
+      const logs = await rpc("eth_getLogs", [{ address: C.vault, topics: [C.paymentMadeTopic], fromBlock: "0x"+b.toString(16), toBlock: "0x"+Math.min(b+999, latest).toString(16) }]);
+      rows = rows.concat(logs);
+    }
+    if (!rows.length) { el.textContent = "No PaymentMade events in the scanned window yet."; return; }
+    el.innerHTML = rows.map(l => {
+      const amt = BigInt("0x" + l.data.slice(2, 66));
+      return `<div>Block ${parseInt(l.blockNumber,16)} · invoice <span class="mono">${l.topics[1].slice(0,18)}…</span> · ${fmt(amt)} · <a href="${C.explorer}/tx/${l.transactionHash}">tx</a></div>`;
+    }).join("");
+  } catch (e) { el.textContent = "Receipt scan failed: " + e.message; }
+}
+document.getElementById("check").addEventListener("click", async () => {
+  const inv = document.getElementById("inv").value.trim();
+  const agent = document.getElementById("agent").value.trim();
+  const out = document.getElementById("preflightOut");
+  const invOut = document.getElementById("invOut");
+  if (!/^0x[0-9a-fA-F]{64}$/.test(inv) || !/^0x[0-9a-fA-F]{40}$/.test(agent)) { out.textContent = "Enter a 32-byte invoice id and a 20-byte agent address."; return; }
+  try {
+    const res = await call(C.vault, S.preflight + pad32(agent) + pad32(inv));
+    const ok = BigInt("0x"+res.slice(2,66)) === 1n;
+    const reason = Number(BigInt("0x"+res.slice(66,130)));
+    out.innerHTML = ok ? `<span class="ok">${REASONS[0]}</span>` : `<span class="bad">Blocked.</span> ${REASONS[reason] || "Unknown reason " + reason}`;
+    const invRes = await call(C.book, S.getInvoice + pad32(inv));
+    const words = invRes.slice(2).match(/.{64}/g);
+    const payee = "0x" + words[0].slice(24);
+    const amount = BigInt("0x"+words[2]);
+    const status = Number(BigInt("0x"+words[5]));
+    invOut.textContent = `Invoice payee ${payee} · amount ${fmt(amount)} · status ${["Open","Paid","Cancelled"][status] || status}`;
+  } catch (e) { out.textContent = "Pre-flight read failed: " + e.message; }
+});
+load();
+</script>
+</body>
+</html>

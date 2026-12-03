@@ -1,0 +1,8 @@
+{
+  "name": "payeeguard-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "pay": "node agent.mjs" },
+  "dependencies": { "viem": "^2.0.0" }
+}

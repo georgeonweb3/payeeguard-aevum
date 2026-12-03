@@ -1,0 +1,6 @@
+Third-party dependencies:
+- forge-std (foundry-rs/forge-std) — MIT/Apache-2.0 — test framework (fetched at build time, not vendored)
+- viem — MIT — agent runner dependency (agent/package.json)
+Chain parameters and Aevum quirks referenced from the official QDay starter kit
+(github.com/qday-io/aevum-starter-kit, MIT) as documentation. All contracts in
+src/ are original work written Nov 16 – Dec 11, 2026 for this challenge.
